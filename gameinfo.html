@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Game Info</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="gameinfo.css">
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<video autoplay muted loop playsinline class="bg-video">
+    <source src="Video Project (1).mp4" type="video/mp4">
+</video>
+<div class="video-overlay"></div>
+<div id="gameAtmosphere"></div>
+
+<div class="page-wrapper">
+
+    <a href="javascript:history.back()" class="back-btn">⬅ Back</a>
+
+    <div class="info-card glass" id="infoCard">
+
+        <div class="card-top">
+            <img id="gameImg" src="" alt="">
+            <div class="card-header">
+                <h1 id="gameName"></h1>
+                <span id="gameGenre" class="genre-badge"></span>
+                <div class="meta-row">
+                    <span class="meta-item"><i class="fa-regular fa-calendar-days"></i> <span id="releaseDate"></span></span>
+                    <span class="meta-item"><i class="fa-regular fa-building"></i> <span id="developer"></span></span>
+                </div>
+
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section">
+            <h3><i class="fa-solid fa-book-open"></i> Synopsis</h3>
+            <p id="synopsis" class="synopsis-text"></p>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section">
+            <h3><i class="fa-solid fa-image"></i> Screenshots</h3>
+            <div id="mediaSection" class="media-grid"></div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section" id="sysreqSection">
+            <h3><i class="fa-solid fa-laptop-code"></i> System Requirements</h3>
+            <div class="sysreq-grid">
+                <div class="sysreq-box glass">
+                    <h4><i class="fa-solid fa-gear"></i> Minimum</h4>
+                    <ul id="sysreqMin"></ul>
+                </div>
+                <div class="sysreq-box glass">
+                    <h4><i class="fa-solid fa-rocket"></i> Recommended</h4>
+                    <ul id="sysreqRec"></ul>
+                </div>
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section">
+            <h3><i class="fa-solid fa-gamepad"></i> Available On</h3>
+            <div id="platforms" class="platform-tags"></div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section">
+            <h3><i class="fa-solid fa-store"></i> Where to Get It</h3>
+            <div id="storeLinks" class="store-links"></div>
+        </div>
+
+    </div>
+</div>
+
+<script src="games.js" defer></script>
+<script>
+window.addEventListener("load", () => {
+    const params = new URLSearchParams(window.location.search);
+    const name = decodeURIComponent(params.get("game") || "");
+    const info = gameInfo[name.trim()];
+
+    let image = "";
+    for (const cat of Object.values(gamesData)) {
+        const found = cat.find(g => g.name.trim() === name.trim());
+        if (found) { image = found.image; break; }
+    }
+
+    if (!info) {
+        document.getElementById("infoCard").innerHTML = "<p style='color:#fff;padding:40px'>Game not found.</p>";
+        return;
+    }
+
+    const atm = document.getElementById("gameAtmosphere");
+    const theme = gameAtmosphere[name.trim()];
+    if (theme) {
+        atm.style.background = theme.bg;
+        atm.classList.add("active");
+        document.body.style.background = theme.bg;
+    }
+
+    document.title = name + " — Games.Hub";
+    document.getElementById("gameImg").src = image;
+    document.getElementById("gameName").textContent = name;
+    document.getElementById("gameGenre").textContent = info.genre;
+    document.getElementById("releaseDate").textContent = info.released || "N/A";
+    document.getElementById("developer").textContent = info.developer || "N/A";
+    document.getElementById("synopsis").textContent = info.synopsis || info.desc;
+
+    // SCREENSHOTS
+    const mediaBox = document.getElementById("mediaSection");
+    if (info.screenshots && info.screenshots.length) {
+        info.screenshots.forEach(s => {
+            mediaBox.innerHTML += `<img class="screenshot" src="${s}" alt="screenshot" onclick="openLightbox('${s}')">`;
+        });
+    }
+
+    // SYSTEM REQUIREMENTS
+    if (info.sysreq) {
+        const minList = document.getElementById("sysreqMin");
+        const recList = document.getElementById("sysreqRec");
+        info.sysreq.min.forEach(r => { minList.innerHTML += `<li>${r}</li>`; });
+        info.sysreq.rec.forEach(r => { recList.innerHTML += `<li>${r}</li>`; });
+    } else {
+        document.getElementById("sysreqSection").style.display = "none";
+    }
+
+    // PLATFORMS
+    const platformSymbol = p => {
+        const pl = p.toLowerCase();
+        if (pl.includes("pc"))                                return "<i class='fa-solid fa-desktop'></i>";
+        if (pl.includes("ps5") || pl.includes("ps"))          return "<i class='fa-brands fa-playstation'></i>";
+        if (pl.includes("xbox"))                              return "<i class='fa-brands fa-xbox'></i>";
+        if (pl.includes("nintendo") || pl.includes("switch")) return "<i class='fa-solid fa-gamepad'></i>";
+        if (pl.includes("mobile"))                            return "<i class='fa-solid fa-mobile-screen'></i>";
+        return "<i class='fa-solid fa-gamepad'></i>";
+    };
+    const platformClass = p => {
+        const pl = p.toLowerCase();
+        if (pl.includes("pc"))                                 return "pc";
+        if (pl.includes("ps"))                                 return "ps";
+        if (pl.includes("xbox"))                               return "xbox";
+        if (pl.includes("nintendo") || pl.includes("switch")) return "nintendo";
+        if (pl.includes("mobile"))                             return "mobile";
+        return "";
+    };
+    document.getElementById("platforms").innerHTML = info.platforms.map(p =>
+        `<span class="platform-tag ${platformClass(p)}">${platformSymbol(p)} ${p}</span>`
+    ).join("");
+
+    // STORE LINKS
+    const storeSymbol = n => {
+        const s = n.toLowerCase();
+        if (s.includes("steam"))       return "<i class='fa-brands fa-steam'></i>";
+        if (s.includes("playstation")) return "<i class='fa-brands fa-playstation'></i>";
+        if (s.includes("xbox"))        return "<i class='fa-brands fa-xbox'></i>";
+        if (s.includes("epic"))        return "<i class='fa-solid fa-e'></i>";
+        if (s.includes("ubisoft"))     return "<i class='fa-solid fa-u'></i>";
+        if (s.includes("nintendo"))    return "<i class='fa-solid fa-gamepad'></i>";
+        if (s.includes("rockstar"))    return "<i class='fa-solid fa-star'></i>";
+        if (s.includes("battle"))      return "<i class='fa-solid fa-fire'></i>";
+        if (s.includes("ea"))          return "<i class='fa-solid fa-fire'></i>";
+        if (s.includes("gog"))         return "<i class='fa-solid fa-cube'></i>";
+        return "<i class='fa-solid fa-globe'></i>";
+    };
+    const storeClass = n => {
+        const s = n.toLowerCase();
+        if (s.includes("steam"))       return "steam";
+        if (s.includes("playstation")) return "playstation";
+        if (s.includes("xbox"))        return "xbox";
+        if (s.includes("epic"))        return "epic";
+        if (s.includes("ubisoft"))     return "ubisoft";
+        if (s.includes("nintendo"))    return "nintendo";
+        if (s.includes("rockstar"))    return "rockstar";
+        if (s.includes("battle") || s.includes("ea")) return "ea";
+        if (s.includes("gog"))         return "gog";
+        return "official";
+    };
+    document.getElementById("storeLinks").innerHTML = info.links.map(l =>
+        `<a class="store-link ${storeClass(l.name)}" href="${l.url}" target="_blank" rel="noopener">${storeSymbol(l.name)} ${l.name}</a>`
+    ).join("");
+});
+
+function openLightbox(src) {
+    const lb = document.createElement("div");
+    lb.className = "lightbox";
+    lb.innerHTML = `<img src="${src}"><span class="lb-close" onclick="this.parentElement.remove()">✕</span>`;
+    lb.onclick = e => { if (e.target === lb) lb.remove(); };
+    document.body.appendChild(lb);
+}
+
+</script>
+
+</body>
+</html>
